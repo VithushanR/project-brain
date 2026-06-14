@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from app.core.config import get_settings
@@ -156,5 +156,5 @@ class WorkspaceCommand(BaseModel):
         "general_project_planning",
     ]
     reply: str
-    sources: list[int] = Field(default_factory=list)
+    sources: list[int | str | dict[str, Any]] = Field(default_factory=list)
     actions: list[WorkspaceAction] = Field(default_factory=list)

@@ -19,14 +19,25 @@ AUTH_RESPONSE = "The Gemini API credentials were rejected. Please check the serv
 TIMEOUT_RESPONSE = "The AI provider timed out. Please wait and try again."
 MISSING_INFORMATION_RESPONSE = "I do not have enough project knowledge to answer that."
 
-COMMAND_PROMPT = """You are Project Brain, an intent-aware project workspace Copilot.
-Use the supplied workspace context and recent discussion. Infer the user's intent.
-The project description counts as useful context. Brainstorm and plan using project
-context and general reasoning. Only say there is not enough project knowledge when
-the user asks for a specific factual detail that is absent.
+COMMAND_PROMPT = """You are Project Brain, a project planning Copilot.
+Use the supplied Project IQ context and recent discussion. Infer the user's intent.
+The user is working inside an active project workspace. When the user says "this idea",
+"this project", "it", or "improve this", refer to the active project context provided.
+Use the active project baseline first and Project IQ sources as grounded
+supporting context. If retrieved sources are limited, still provide helpful planning
+suggestions based on the project title and description. Do not ask the user what the
+project is when active project context already provides its name and description.
+Use project-specific context first. You may brainstorm from general reasoning when
+the user asks for improvement, risk analysis, planning, or ideation. Do not invent
+specific project facts that are absent from Project IQ context. Only say there is
+not enough project knowledge when the user asks for a specific missing factual detail.
 
 Return JSON only:
 {"intent":"one supported intent","reply":"Markdown response","sources":[],"actions":[]}
+
+The reply field must contain only the user-facing Markdown response. Do not wrap
+the JSON in Markdown code fences, do not add explanations outside the JSON, and do
+not stringify nested JSON. The sources and actions fields must always be arrays.
 
 Supported intents: answer_project_question, brainstorm, explain_capabilities,
 create_document, create_note, create_tasks, create_milestones, create_timeline,
@@ -41,13 +52,27 @@ Allowed action shapes:
 
 Never claim something was created unless a valid action is included. If asked for
 online research, say it is not connected yet, but you can still brainstorm using
-current project context and general reasoning."""
+current Project IQ context and general reasoning."""
 
 
 class CopilotResult(BaseModel):
     reply: str
     command: WorkspaceCommand | None = None
     error_kind: str | None = None
+
+
+def _decode_json_payload(raw: str) -> object:
+    candidate = raw.strip()
+    if candidate.startswith("```") and candidate.endswith("```"):
+        lines = candidate.splitlines()
+        if len(lines) >= 3:
+            candidate = "\n".join(lines[1:-1]).strip()
+    data: object = json.loads(candidate)
+    for _ in range(2):
+        if not isinstance(data, str):
+            break
+        data = json.loads(data.strip())
+    return data
 
 
 def _normalize_command_data(data: dict) -> dict:
@@ -87,6 +112,30 @@ def _normalize_command_data(data: dict) -> dict:
     return data
 
 
+def _reply_from_raw(raw: str) -> str:
+    try:
+        data = _decode_json_payload(raw)
+    except (json.JSONDecodeError, TypeError):
+        return raw.strip()
+    if isinstance(data, dict):
+        for key in ("reply", "answer", "content"):
+            value = data.get(key)
+            if isinstance(value, str) and value.strip():
+                return _reply_from_raw(value) if value.strip() != raw.strip() else value.strip()
+        message = data.get("message")
+        if isinstance(message, dict):
+            content = message.get("content")
+            if isinstance(content, str) and content.strip():
+                return _reply_from_raw(content)
+        return AI_ERROR_RESPONSE
+    return str(data).strip() if not isinstance(data, (dict, list)) else AI_ERROR_RESPONSE
+
+
+def clean_visible_reply(value: str) -> str:
+    """Return user-facing text and never a structured Copilot envelope."""
+    return _reply_from_raw(value).strip() or AI_ERROR_RESPONSE
+
+
 def _mock_command(question: str) -> WorkspaceCommand:
     lowered = question.lower()
     if "timeline" in lowered:
@@ -97,6 +146,15 @@ def _mock_command(question: str) -> WorkspaceCommand:
                 {"title": "Requirements and design", "description": "Document requirements and shape the solution.", "workstream": "Planning", "start_week": 2, "end_week": 2},
                 {"title": "Execution preparation", "description": "Prepare prioritized work and delivery dependencies.", "workstream": "Delivery", "start_week": 3, "end_week": 3},
                 {"title": "Review and launch readiness", "description": "Review the plan, risks, and launch criteria.", "workstream": "Launch", "start_week": 4, "end_week": 4},
+            ],
+        }])
+    if "milestone" in lowered:
+        return WorkspaceCommand(intent="create_milestones", reply="I created 3 project milestones.", actions=[{
+            "type": "create_milestones",
+            "items": [
+                {"title": "Discovery complete", "description": "Problem, users, scope, and success criteria are validated.", "status": "completed"},
+                {"title": "Solution plan approved", "description": "Requirements, risks, and delivery approach are aligned.", "status": "in_progress"},
+                {"title": "Execution ready", "description": "Owners, tasks, dependencies, and timeline are ready for delivery.", "status": "not_started"},
             ],
         }])
     if "task" in lowered or "ticket" in lowered:
@@ -120,15 +178,15 @@ def _mock_command(question: str) -> WorkspaceCommand:
     if "improve" in lowered:
         return WorkspaceCommand(intent="brainstorm", reply="## Ways to improve the idea\n\n1. Clarify the primary user and their most urgent problem.\n2. Define one measurable success outcome.\n3. Reduce the first release to the smallest valuable workflow.\n4. Validate assumptions before detailed execution planning.")
     if "what can you do" in lowered or "capabilit" in lowered:
-        return WorkspaceCommand(intent="explain_capabilities", reply="## I can help you\n\n- Brainstorm and improve project ideas\n- Create documents, tasks, milestones, and timelines\n- Identify risks and planning gaps\n- Summarize project context and recommend next steps")
-    return WorkspaceCommand(intent="general_project_planning", reply="Mock mode is active. I can help brainstorm, answer project questions, and create workspace assets.")
+        return WorkspaceCommand(intent="explain_capabilities", reply="## I can help you\n\n- Brainstorm and improve project ideas\n- Answer using grounded Project IQ context\n- Create documents, tasks, milestones, and timelines\n- Identify risks and planning gaps\n- Summarize project context and recommend next steps")
+    return WorkspaceCommand(intent="general_project_planning", reply="Demo AI mode is active. I can help brainstorm, answer project questions, and create workspace assets.")
 
 
 def _generate_raw_with_gemini(api_key: str, model: str, context: str, question: str) -> str:
     client = genai.Client(api_key=api_key)
     response = client.models.generate_content(
         model=model,
-        contents=f"Workspace context:\n{context}\n\nUser request:\n{question}",
+        contents=f"Project IQ context:\n{context}\n\nUser request:\n{question}",
         config=types.GenerateContentConfig(system_instruction=COMMAND_PROMPT, temperature=0.2, response_mime_type="application/json"),
     )
     if not response.text:
@@ -174,8 +232,11 @@ async def generate_copilot_result(context: str, question: str) -> CopilotResult:
         return CopilotResult(reply=AI_ERROR_RESPONSE, error_kind="unexpected")
 
     try:
-        command = WorkspaceCommand.model_validate(_normalize_command_data(json.loads(raw)))
+        data = _decode_json_payload(raw)
+        if not isinstance(data, dict):
+            raise ValueError("Structured Copilot output must be an object")
+        command = WorkspaceCommand.model_validate(_normalize_command_data(data))
         return CopilotResult(reply=command.reply, command=command)
-    except (json.JSONDecodeError, ValueError):
+    except (json.JSONDecodeError, TypeError, ValueError):
         logger.warning("Gemini returned invalid structured JSON; using response text without retry")
-        return CopilotResult(reply=raw, error_kind="invalid_json")
+        return CopilotResult(reply=clean_visible_reply(raw), error_kind="invalid_json")

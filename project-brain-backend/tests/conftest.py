@@ -10,6 +10,7 @@ os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["AI_PROVIDER"] = "gemini"
 os.environ["AI_API_KEY"] = ""
 os.environ["AI_MODEL"] = "gemini-2.5-flash"
+os.environ["IQ_PROVIDER"] = "local"
 
 from app.db.database import Base, get_db
 from app.main import app

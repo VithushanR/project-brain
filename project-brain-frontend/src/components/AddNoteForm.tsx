@@ -2,8 +2,9 @@
 
 import { FormEvent, useState } from "react";
 import type { Note } from "@/lib/api";
-import { api } from "@/lib/api";
+import { api, getSafeErrorMessage } from "@/lib/api";
 import { NoteIcon } from "./Icons";
+import { RichMarkdownEditor } from "./RichMarkdownEditor";
 
 export function AddNoteForm({ projectId, onCreated }: { projectId: number; onCreated: (note: Note) => void }) {
   const [title, setTitle] = useState("");
@@ -21,7 +22,7 @@ export function AddNoteForm({ projectId, onCreated }: { projectId: number; onCre
       setTitle("");
       setContent("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to add note.");
+      setError(getSafeErrorMessage(err, "We could not save this note right now. Please try again shortly."));
     } finally {
       setSubmitting(false);
     }
@@ -38,16 +39,7 @@ export function AddNoteForm({ projectId, onCreated }: { projectId: number; onCre
         placeholder="Note title (optional)"
       />
       </label>
-      <label className="grid gap-2 text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Context to remember
-      <textarea
-        aria-label="Note content"
-        className="field min-h-32 resize-y"
-        value={content}
-        onChange={(event) => setContent(event.target.value)}
-        placeholder="Add decisions, requirements, research, risks, or useful context..."
-        required
-      />
-      </label>
+      <RichMarkdownEditor label="Context to remember" minHeight="min-h-44" onChange={setContent} placeholder="Add decisions, requirements, research, risks, or useful context..." value={content} />
       {error && <p className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">{error}</p>}
       <button className="button-primary w-full text-xs" disabled={submitting || !content.trim()} type="submit">
         <NoteIcon size={14} />{submitting ? "Saving memory..." : "Save to project memory"}

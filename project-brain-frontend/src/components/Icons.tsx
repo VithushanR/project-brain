@@ -26,3 +26,7 @@ export function ClockIcon(props: IconProps) { return <Icon {...props}><circle {.
 export function SettingsIcon(props: IconProps) { return <Icon {...props}><circle {...stroke} cx="12" cy="12" r="3" /><path {...stroke} d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.4 1A8 8 0 0 0 14.8 6L14.5 3h-5L9.2 6a8 8 0 0 0-1.7 1.1l-2.4-1-2 3.4 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.4-1A8 8 0 0 0 9.2 18l.3 3h5l.3-3a8 8 0 0 0 1.7-1.1l2.4 1 2-3.4-2-1.5a7 7 0 0 0 .1-1Z" /></Icon>; }
 export function LayersIcon(props: IconProps) { return <Icon {...props}><path {...stroke} d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5" /></Icon>; }
 export function AlertIcon(props: IconProps) { return <Icon {...props}><path {...stroke} d="M12 4 3.5 19h17zM12 9v4M12 16h.01" /></Icon>; }
+export function EditIcon(props: IconProps) { return <Icon {...props}><path {...stroke} d="m4 20 4.2-1 10.6-10.6a2.1 2.1 0 0 0-3-3L5.2 16zM14.8 6.4l3 3" /></Icon>; }
+export function CloseIcon(props: IconProps) { return <Icon {...props}><path {...stroke} d="m6 6 12 12M18 6 6 18" /></Icon>; }
+export function RefreshIcon(props: IconProps) { return <Icon {...props}><path {...stroke} d="M20 7v5h-5M4 17v-5h5M18.5 11a7 7 0 0 0-12-3L4 12m16 0-2.5 4a7 7 0 0 1-12 0" /></Icon>; }
+export function EyeIcon(props: IconProps) { return <Icon {...props}><path {...stroke} d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle {...stroke} cx="12" cy="12" r="2.5" /></Icon>; }

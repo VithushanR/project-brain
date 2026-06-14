@@ -8,9 +8,10 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 
 import app.models  # noqa: F401
-from app.api.routes import chat, notes, projects, workspace
+from app.api.routes import chat, iq, notes, projects, workspace
 from app.core.config import get_settings
 from app.db.database import Base, engine
+from app.services.iq_service import get_iq_status
 
 settings = get_settings()
 logger = logging.getLogger(__name__)
@@ -46,6 +47,7 @@ app.include_router(projects.router, prefix="/api/v1")
 app.include_router(notes.router, prefix="/api/v1")
 app.include_router(chat.router, prefix="/api/v1")
 app.include_router(workspace.router, prefix="/api/v1")
+app.include_router(iq.router, prefix="/api/v1")
 
 
 @app.exception_handler(Exception)
@@ -55,5 +57,12 @@ async def unhandled_exception(_request: Request, exc: Exception) -> JSONResponse
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def health() -> dict:
+    iq_status = get_iq_status()
+    return {
+        "status": "ok",
+        "ai_mode": "mock" if settings.ai_mock_mode else settings.ai_provider,
+        "iq_configured_provider": iq_status["configured_provider"],
+        "iq_effective_provider": iq_status["effective_provider"],
+        "iq_message": iq_status["message"],
+    }

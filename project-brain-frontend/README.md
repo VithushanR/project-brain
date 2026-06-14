@@ -6,13 +6,15 @@ task and milestone previews, timelines, chat history, and source-note visibility
 
 ## V2 Workspace
 
-- Premium project dashboard and dark SaaS navigation
-- Project readiness overview and suggested AI actions
+- Premium project dashboard and focused workspace navigation
 - Intent-aware AI Copilot that creates real workspace records
+- Project IQ local-grounding status and Azure AI Search / Foundry IQ-ready integration
 - Markdown Copilot responses, thinking state, and retryable provider error cards
 - Live project notes and source-grounded chat
+- Provider-labeled Local Project IQ or Azure AI Search sources
+- Foundry IQ status and Project IQ sync flow
 - Real document, task, milestone, and timeline CRUD
-- Honest empty states and calculated workspace readiness
+- Honest empty states with no fake readiness scores
 
 ## Requirements
 

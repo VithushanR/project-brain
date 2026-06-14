@@ -10,6 +10,7 @@ workspace records.
 - Project CRUD with cascading deletion of notes and chats
 - Project-scoped notes CRUD
 - Project-scoped documents, tasks, milestones, and timeline CRUD
+- Project IQ provider abstraction for grounded workspace context
 - Intent-aware Gemini Copilot with strictly validated workspace actions
 - At most one Gemini request per user chat message
 - Deterministic local mock mode that does not consume Gemini quota
@@ -55,10 +56,11 @@ Example `.env`:
 ```dotenv
 DATABASE_URL=sqlite:///./project_brain.db
 AI_PROVIDER=gemini
-AI_API_KEY=YOUR_GEMINI_API_KEY
+AI_API_KEY=
 AI_MODEL=gemini-2.5-flash
 AI_MOCK_MODE=false
-FRONTEND_ORIGINS=http://localhost:3000
+IQ_PROVIDER=local
+FRONTEND_ORIGIN=http://localhost:3000
 CHAT_RATE_LIMIT_REQUESTS=10
 CHAT_RATE_LIMIT_WINDOW_SECONDS=60
 CHAT_CONTEXT_RECENT_MESSAGES=12
@@ -80,6 +82,52 @@ Mock mode returns deterministic replies and uses the same validated action
 execution path as Gemini. Keep API keys only in `.env`, never in source code,
 logs, screenshots, or commits.
 
+## Microsoft IQ Integration
+
+Project Brain supports two Project IQ providers through `app/services/iq_service.py`:
+
+- `local`: assembles project-specific SQLite workspace data for reliable development.
+- `foundry`: uses Microsoft Azure AI Search as a real Microsoft-backed retrieval
+  layer aligned with Foundry IQ grounding principles.
+
+The Foundry-ready provider can create the Azure Search index, sync project
+descriptions, notes, documents, tasks, milestones, and timeline items, then retrieve
+project-filtered sources before Copilot answers.
+
+This prototype uses Azure AI Search as the Microsoft-backed retrieval layer and is
+designed to align with Foundry IQ grounding principles. Full Foundry IQ knowledge-base
+and Foundry Agent Service integration is a next step.
+
+Local provider:
+
+```dotenv
+IQ_PROVIDER=local
+```
+
+Foundry-ready Azure AI Search provider:
+
+```dotenv
+IQ_PROVIDER=foundry
+AZURE_SEARCH_ENDPOINT=https://projectbrain.search.windows.net
+AZURE_SEARCH_API_KEY=<your-admin-key>
+AZURE_SEARCH_INDEX_NAME=project-brain-index
+AZURE_SEARCH_API_VERSION=2024-07-01
+```
+
+Create an Azure AI Search resource in the Azure portal, copy its endpoint and an
+admin API key into the backend `.env`, restart the API, then sync a project:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/projects/1/iq/sync
+curl http://127.0.0.1:8000/api/v1/projects/1/iq/status
+```
+
+Azure credentials remain backend-only. If Foundry mode is selected without complete
+Azure configuration, the API returns a clear safe error and does not pretend local
+grounding is Foundry retrieval. The real `.env` file is ignored by Git and must
+never be committed. Copilot responses show the retrieved Project IQ sources and
+their provider.
+
 ## Run the API
 
 ```powershell
@@ -94,6 +142,28 @@ The API is available at `http://localhost:8000`. Open interactive documentation 
 ```powershell
 python -m pytest
 ```
+
+## Seed Demo Data
+
+Populate the real local database with five screenshot-friendly showcase projects:
+Project Brain, CocoChain, Tempora, SkillBridge AI, and HealthDesk. Each project
+receives realistic notes, Markdown documents, tasks, milestones, timeline items,
+and Copilot history. Existing named projects are enriched in place and repeated
+runs do not create duplicate titled records.
+
+Run from the backend directory:
+
+```powershell
+python scripts/seed_demo_data.py
+```
+
+To delete only those five named demo projects and recreate them from scratch:
+
+```powershell
+python scripts/seed_demo_data.py --reset
+```
+
+The reset flag does not delete projects with other names.
 
 ## Context, Rate Limits, and Input Limits
 
@@ -112,7 +182,8 @@ should use Redis or API-gateway rate limiting.
 
 This version uses SQLAlchemy ORM queries, strict Pydantic validation for incoming
 requests and AI actions, restricted frontend origins, safe generic 500 responses,
-and basic security headers. Markdown is rendered by the frontend without raw HTML.
+and basic security headers. The frontend safely renders Markdown and sanitized
+rich text.
 
 This local/hackathon version has no authentication or user-level authorization.
 Anyone who can reach the API can access its projects. Add authentication and
@@ -174,6 +245,8 @@ An answer with sources has this shape:
 - `GET|PUT|DELETE /api/v1/projects/{project_id}/notes/{note_id}`
 - `POST /api/v1/projects/{project_id}/chat`
 - `GET /api/v1/projects/{project_id}/chats`
+- `GET /api/v1/projects/{project_id}/iq/status`
+- `POST /api/v1/projects/{project_id}/iq/sync`
 - `POST|GET /api/v1/projects/{project_id}/documents`
 - `GET|PUT|DELETE /api/v1/projects/{project_id}/documents/{document_id}`
 - `POST|GET /api/v1/projects/{project_id}/tasks`

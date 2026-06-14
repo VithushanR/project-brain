@@ -1,4 +1,8 @@
 .next/
 node_modules/
 .env.local
+*.env
+*.env.local
+!.env.example
+!.env.local.example
 npm-debug.log*

@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -22,12 +22,18 @@ class ChatRequest(BaseModel):
 
 
 class ChatSource(BaseModel):
-    note_id: int
+    source_type: str = "note"
+    source_id: str | None = None
     title: str | None
+    provider: str = "local"
+    url: str | None = None
+    note_id: int | None = None
 
 
 class ChatResponse(BaseModel):
     answer: str
+    provider: str
+    iq_message: str | None = None
     sources: list[ChatSource]
     error_kind: str | None = None
     action_summary: list[str] = Field(default_factory=list)
@@ -45,5 +51,5 @@ class ChatMessageRead(BaseModel):
     project_id: int
     role: Literal["user", "assistant"]
     content: str
-    sources: list[int] | None
+    sources: list[int | dict[str, Any]] | None
     created_at: datetime

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ProjectForm } from "@/components/ProjectForm";
 import { BackIcon, CheckIcon } from "@/components/Icons";
 
-export default function NewProjectPage() {
+export default async function NewProjectPage({ searchParams }: { searchParams: Promise<{ template?: string; idea?: string; description?: string }> }) {
+  const params = await searchParams;
   return (
     <main className="mx-auto max-w-6xl px-5 py-7 lg:px-10 lg:py-11">
       <Link href="/projects" className="button-ghost text-xs"><BackIcon size={14} /> Back to projects</Link>
@@ -21,7 +22,7 @@ export default function NewProjectPage() {
           </div>
           </div>
         </div>
-        <ProjectForm />
+        <ProjectForm initialName={params.template ? `${params.template} Project` : ""} initialIdea={params.idea ?? ""} initialDescription={params.description ?? ""} />
       </div>
     </main>
   );

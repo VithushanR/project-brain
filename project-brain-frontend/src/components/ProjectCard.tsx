@@ -1,34 +1,36 @@
+"use client";
+
 import Link from "next/link";
 import type { Project } from "@/lib/api";
-import { getProjectConfidence } from "@/lib/project-confidence";
-import { ArrowIcon, DocumentIcon, TaskIcon, TimelineIcon } from "./Icons";
+import { ArrowIcon, DocumentIcon, EditIcon, MilestoneIcon, NoteIcon, TaskIcon, TimelineIcon, TrashIcon } from "./Icons";
 
 export type ProjectMetrics = { notes: number; documents: number; tasks: number; milestones: number; timeline: number; chats: number };
 
-export function ProjectCard({ project, metrics }: { project: Project; metrics: ProjectMetrics }) {
-  const confidence = getProjectConfidence(project);
-
+export function ProjectCard({ project, metrics, onEdit, onDelete }: { project: Project; metrics: ProjectMetrics; onEdit: (project: Project) => void; onDelete: (project: Project) => void }) {
   return (
-    <Link href={`/projects/${project.id}`} className="panel panel-hover group relative flex min-h-[320px] flex-col overflow-hidden rounded-[1.65rem] p-6">
+    <article className="panel panel-hover group relative flex min-h-[330px] flex-col overflow-hidden rounded-[1.65rem] p-6">
       <div className="absolute -right-10 -top-12 size-36 rounded-full bg-[#ffac6e]/10 blur-2xl transition group-hover:bg-[#ff765f]/16" />
       <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#f0785d]/65 to-transparent" />
       <div className="flex items-start justify-between gap-3">
-        <span className="signal-pill">{confidence.stage}</span>
-        <span className="icon-button size-10 bg-white/70 group-hover:border-[#f2b3a5] group-hover:text-[var(--accent)]"><ArrowIcon size={16} /></span>
-      </div>
-      <h2 className="mt-7 text-2xl font-semibold tracking-[-.035em]">{project.name}</h2>
-      <p className="mt-2 line-clamp-3 text-sm leading-6 text-[var(--muted)]">{project.description || "A new idea waiting for a project description and structured workspace."}</p>
-      <div className="mt-auto pt-7">
-        <div className="flex items-center justify-between text-[11px] font-extrabold"><span className="text-[var(--muted)]">Context confidence</span><span className="text-[var(--accent-dark)]">{confidence.score}%</span></div>
-        <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-[#eee8e0]"><div className="h-full rounded-full bg-gradient-to-r from-[#ed5b4e] via-[#f58c54] to-[#f3b44e] transition-[width] duration-500" style={{ width: `${confidence.score}%` }} /></div>
-        <p className="mt-2 text-[10px] text-[var(--muted)]">{confidence.detail}. Optional assets never block readiness.</p>
-        <div className="mt-5 flex items-center gap-4 border-t border-[var(--line)] pt-4 text-[10px] font-semibold text-[var(--muted)]">
-          <span className="flex items-center gap-1.5"><DocumentIcon size={13} />{metrics.notes + metrics.documents}</span>
-          <span className="flex items-center gap-1.5"><TaskIcon size={13} />{metrics.tasks}</span>
-          <span className="flex items-center gap-1.5"><TimelineIcon size={13} />{metrics.timeline}</span>
-          <span className="ml-auto">{new Date(project.updated_at).toLocaleDateString()}</span>
+        <span className="signal-pill">Project workspace</span>
+        <div className="relative flex items-center gap-1.5">
+          <Link className="rounded-full border border-[var(--line)] bg-white/70 px-3 py-2 text-xs font-extrabold text-[var(--muted-strong)] transition hover:border-[#f2b3a5] hover:text-[var(--accent)]" href={`/projects/${project.id}`}>Open project</Link>
+          <button aria-label={`Edit ${project.name}`} className="icon-button size-9 bg-white/70" onClick={() => onEdit(project)} title="Edit project" type="button"><EditIcon size={14} /></button>
+          <button aria-label={`Delete ${project.name}`} className="icon-button danger-button size-9 bg-white/70" onClick={() => onDelete(project)} title="Delete project" type="button"><TrashIcon size={14} /></button>
         </div>
       </div>
-    </Link>
+      <h2 className="relative mt-7 text-2xl font-semibold tracking-[-.035em]"><Link className="transition hover:text-[var(--accent-dark)]" href={`/projects/${project.id}`}>{project.name}</Link></h2>
+      <p className="mt-2 line-clamp-3 text-sm leading-7 text-[var(--muted)]">{project.description || "A new idea waiting for a project description and structured workspace."}</p>
+      <div className="mt-auto pt-7">
+        <div className="grid grid-cols-5 gap-1 border-t border-[var(--line)] pt-4 text-center text-xs font-bold text-[var(--muted)]">
+          <span className="grid gap-0.5"><NoteIcon className="mx-auto" size={15} /><strong className="text-[var(--ink)]">{metrics.notes}</strong><small className="text-[9px] font-semibold">Notes</small></span>
+          <span className="grid gap-0.5"><DocumentIcon className="mx-auto" size={15} /><strong className="text-[var(--ink)]">{metrics.documents}</strong><small className="text-[9px] font-semibold">Docs</small></span>
+          <span className="grid gap-0.5"><TaskIcon className="mx-auto" size={15} /><strong className="text-[var(--ink)]">{metrics.tasks}</strong><small className="text-[9px] font-semibold">Tasks</small></span>
+          <span className="grid gap-0.5"><MilestoneIcon className="mx-auto" size={15} /><strong className="text-[var(--ink)]">{metrics.milestones}</strong><small className="text-[9px] font-semibold">Goals</small></span>
+          <span className="grid gap-0.5"><TimelineIcon className="mx-auto" size={15} /><strong className="text-[var(--ink)]">{metrics.timeline}</strong><small className="text-[9px] font-semibold">Timeline</small></span>
+        </div>
+        <Link className="mt-4 flex items-center justify-between text-xs text-[var(--muted)] transition hover:text-[var(--accent-dark)]" href={`/projects/${project.id}`}><span>Updated {new Date(project.updated_at).toLocaleDateString()}</span><ArrowIcon className="text-[var(--accent)] transition group-hover:translate-x-1" size={15} /></Link>
+      </div>
+    </article>
   );
 }

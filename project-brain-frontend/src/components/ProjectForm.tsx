@@ -2,14 +2,14 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/api";
+import { api, getSafeErrorMessage } from "@/lib/api";
 import { ArrowIcon, SparkIcon } from "./Icons";
 
-export function ProjectForm() {
+export function ProjectForm({ initialName = "", initialIdea = "", initialDescription = "" }: { initialName?: string; initialIdea?: string; initialDescription?: string }) {
   const router = useRouter();
-  const [name, setName] = useState("");
-  const [idea, setIdea] = useState("");
-  const [description, setDescription] = useState("");
+  const [name, setName] = useState(initialName);
+  const [idea, setIdea] = useState(initialIdea);
+  const [description, setDescription] = useState(initialDescription);
   const [deadline, setDeadline] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -22,7 +22,7 @@ export function ProjectForm() {
       const project = await api.createProject({ name, description: details || undefined });
       router.push(`/projects/${project.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to create project.");
+      setError(getSafeErrorMessage(err, "We could not create the project right now. Please try again shortly."));
       setSubmitting(false);
     }
   }

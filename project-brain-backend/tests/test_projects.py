@@ -2,7 +2,9 @@ def test_health_endpoint(client):
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json()["status"] == "ok"
+    assert response.json()["iq_effective_provider"] == "local"
+    assert response.json()["ai_mode"] in {"gemini", "mock"}
 
 
 def test_create_project(client):
@@ -52,21 +54,38 @@ def test_update_project(client, create_project):
 
 def test_delete_project_and_related_data(client, create_project):
     project = create_project()
+    base = f"/api/v1/projects/{project['id']}"
     client.post(
-        f"/api/v1/projects/{project['id']}/notes",
+        f"{base}/notes",
         json={"title": "Risk", "content": "Weather is a risk."},
     )
     client.post(
-        f"/api/v1/projects/{project['id']}/chat",
+        f"{base}/documents",
+        json={"title": "Brief", "content": "Project brief"},
+    )
+    client.post(
+        f"{base}/tasks",
+        json={"title": "Validate pilot"},
+    )
+    client.post(
+        f"{base}/milestones",
+        json={"title": "Pilot ready"},
+    )
+    client.post(
+        f"{base}/timeline-items",
+        json={"title": "Discovery"},
+    )
+    client.post(
+        f"{base}/chat",
         json={"message": "What is the weather risk?"},
     )
 
-    response = client.delete(f"/api/v1/projects/{project['id']}")
+    response = client.delete(base)
 
     assert response.status_code == 204
-    assert client.get(f"/api/v1/projects/{project['id']}").status_code == 404
-    assert client.get(f"/api/v1/projects/{project['id']}/notes").status_code == 404
-    assert client.get(f"/api/v1/projects/{project['id']}/chats").status_code == 404
+    assert client.get(base).status_code == 404
+    for resource in ("notes", "documents", "tasks", "milestones", "timeline-items", "chats"):
+        assert client.get(f"{base}/{resource}").status_code == 404
 
 
 def test_empty_project_name_is_rejected(client):
